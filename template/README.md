@@ -16,6 +16,14 @@ ONE_LINE_X
      what VeroX does about it. No jargon; say it the way you would to a colleague who
      does not program. -->
 
+<!-- TODO: once assets/promo.png exists (16:9, the plugin at work, no version on it), show it here:
+<p align="center">
+  <img src="https://raw.githubusercontent.com/GomelHawk/VeroX/main/assets/promo.png"
+       alt="VeroX at work in Claude Code"
+       width="840">
+</p>
+-->
+
 ## What you get
 
 <!-- TODO: three to five short bullets, or one small before/after example. -->

@@ -38,6 +38,7 @@ Vero<Word>/
 ├── .gitignore                     .DS_Store, *.swp, .idea, the engine's tsconfig beside the plugin
 ├── assets/logo.png                1024×1024 (section 5)
 ├── assets/horizontal-logo.png     1024×368 (section 5)
+├── assets/promo.png               16:9, the plugin at work; shown in the README (section 4)
 ├── tests/smoke.sh                 repository invariants, bash only, no account, no network
 ├── install.sh / uninstall.sh      VeroPlugins commands (+ --scope project|local DIR)
 ├── CLAUDE.md                      working notes, the skeleton of section 4
@@ -85,6 +86,8 @@ stored where) said simply. It describes the current version only: no "since 1.x"
 2. The badges: CI, MIT, `Claude Code plugin`, and a `requires` badge when something must
    be installed.
 3. Two to four sentences: the problem the person has, and what the plugin does about it.
+   Then the promo image, centred, `width="840"`, `alt="Vero<Word> at work in Claude Code"`,
+   from `.../main/assets/promo.png`: 16:9, the plugin at work, no version number on it.
 4. `## What you get`: three to five bullets, or one tiny before/after example.
 5. `## Install`: the canonical text (`template/README.md`), word for word, with the
    plugin's own three slots: the line after "only the second command is needed", the
