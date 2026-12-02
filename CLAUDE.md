@@ -52,6 +52,7 @@ VeroPlugins/
 ├── .gitattributes                      * text=auto eol=lf; png binary
 ├── .gitignore                          .idea, PLAN-*.md, the engine's files under shared/
 ├── assets/                             banner.png, social-preview.png, vero-<name>.png (the horizontal logo, 520 px)
+├── PLAN-promo-images.md                the prompts each plugin's assets/promo.png is made from (the owner's working file, untracked)
 ├── shared/hooks/source-check.ts        the canonical source check every plugin carries
 ├── shared/hooks/hooks.json             test harness only: names harness.ts for `claude plugin test`
 ├── shared/hooks/harness.ts             an empty module; shared/ is never an installable plugin
