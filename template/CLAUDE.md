@@ -78,13 +78,18 @@ development copy. `refreshSource()` runs first in `session.start` and again on
 root (`<config dir>/plugins/cache/<marketplace>/<plugin>/<version>`; no such segment means
 `dev`), and a `home` copy then reads `$.settings.read({ source })` for `user`, `project`
 and `local` and asks `legacyCopies()` whether an older copy of `vero-x` is still enabled
-under another marketplace. `foreign`, or a legacy copy, means **stopped** (`view.source`,
+under another marketplace; such a copy counts only when its install folder exists
+(`$.fs.exists(cacheDirOf())`, a failed check counting as absent), so a settings line alone
+never stops the plugin. `foreign`, or a legacy copy, means **stopped** (`view.source`,
 `view.legacy`): every hook's first line is the engine's own behaviour; `session.start`
 registers the command and shows one toast; `/vero-x` answers `stoppedMarkdown()` /
 `legacyMarkdown()`; and the `AbovePrompt` hook, otherwise `next(e)`, draws the stopped
-row - `stoppedBand()` with the four `MOVE_LABELS` buttons (`vero-x-move:1..4`), or
-`legacyBand()` with the two `REMOVE_LABELS` buttons (`vero-x-move:remove-1..2`), then
-`RESTART_NOTE`, then what `next(e)` drew beneath - with no ×. A button puts its command
+row - `stoppedBand()` with a `MOVE_LABELS` button per `moveSteps()` command
+(`vero-x-move:1..4`), or `legacyBand()` with a `REMOVE_LABELS` button per
+`removeSteps()` command (`vero-x-move:remove-1..2`), then `RESTART_NOTE`, then what
+`next(e)` drew beneath - with no ×. The old marketplace's removal is offered only for
+one named `vero…` (`isVeroMarketplace()`): any other may hold plugins the person uses.
+A button puts its command
 (`moveSteps()` / `removeSteps()`) into the prompt box with `$.prompt.fill({ mode: 'replace' })` for the
 person to press Enter on. A draft in the box (`$.prompt.read()`) is asked about first
 (`view.confirmingFill`, `REPLACE_QUESTION`, `vero-x-move:replace` / `vero-x-move:cancel`);
@@ -116,9 +121,18 @@ copy consults it, so no installed copy can opt out.
 - **The command name must be a literal** in both `$.command.register` and the
   `command.run` matcher. Through a `const`, `claude plugin validate` lists the hook as a
   gate without `.catch` instead of "answers its own command".
-- **Give a gating hook a `.catch`.** `claude plugin validate` flags `ui.close`, `tool.call`
-  and a render that replaces the engine's drawing without one: a hook that throws there
-  would keep a pane open, fail the model's call or leave a blank reply.
+- **Every hook but `session.start`, `turn.start` and `session.end` ends with a `.catch`.**
+  A hook that throws is skipped; `claude plugin validate` flags `ui.close`, `tool.call`
+  and a render that replaces the engine's drawing without one. The handler is `next(e)`
+  on the engine's own events (there it answers what the hook's own `next` settled to and
+  runs nothing twice), `{ text: TOAST.error }` for `/vero-x`, one dim line for the
+  plugin's own pane. A promise nobody awaits ends in a `.catch` too: a press goes through
+  `pressed()`, and a toast built from a read that may have fallen back is never empty.
+- **`/clear` fires `session.end` (`reason: 'clear'`) and no `session.start`.** The
+  conversation goes on under a new session id with the same process, state and panes.
+  `session.end` resets only what belongs to the conversation; what a later hook needs
+  from `session.start` is kept there or worked out again when first needed; a pane left
+  open keeps its content. Anything that must outlast the session goes in `$.store`.
 - **A test answers every event the plugin's hooks call `next` on** - `ui.render`,
   `turn.start`, `session.end` - or the kit fails with "no implementation".
 - **`$.fs` has no delete.** Anything written to disk stays.

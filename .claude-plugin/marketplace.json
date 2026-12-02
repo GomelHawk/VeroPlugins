@@ -1,6 +1,6 @@
 {
   "name": "vero-plugins",
-  "description": "VeroDiff, VeroDotto, VeroRunto, VeroInserto: Claude Code plugins in one marketplace",
+  "description": "VeroDiff, VeroDotto, VeroRunto, VeroInserto, VeroScritto, VeroCopiato, VeroVerto, VeroTorno, VeroToDo, VeroMemo: Claude Code plugins in one marketplace",
   "owner": {
     "name": "Dmitry Koshelenko",
     "url": "https://github.com/GomelHawk"
@@ -49,6 +49,72 @@
       "description": "From tree to prompt. Type @@, pick a file or folder from your project tree, and its @path lands at the cursor",
       "category": "productivity",
       "tags": ["files", "tree", "mention", "prompt"]
+    },
+    {
+      "name": "vero-scritto",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/GomelHawk/VeroScritto.git",
+        "path": "plugins/vero-scritto"
+      },
+      "description": "Edit in place. Open a file in a small editor beside the prompt, change what you need, save, and keep talking to Claude",
+      "category": "productivity",
+      "tags": ["editor", "edit", "files", "pane"]
+    },
+    {
+      "name": "vero-copiato",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/GomelHawk/VeroCopiato.git",
+        "path": "plugins/vero-copiato"
+      },
+      "description": "Copy it clean. Copy buttons under every quote and code block in Claude's reply, as clean text or as markdown",
+      "category": "productivity",
+      "tags": ["copy", "clipboard", "markdown", "quote"]
+    },
+    {
+      "name": "vero-verto",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/GomelHawk/VeroVerto.git",
+        "path": "plugins/vero-verto"
+      },
+      "description": "The shift is swift. Copy text in Claude Code and read it in your language in one click",
+      "category": "productivity",
+      "tags": ["translate", "language", "copy", "selection"]
+    },
+    {
+      "name": "vero-torno",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/GomelHawk/VeroTorno.git",
+        "path": "plugins/vero-torno"
+      },
+      "description": "Find. Click. Go. Type ~~ for a list of your prompts in this session with the start of each answer; one click takes the chat back to any of them",
+      "category": "productivity",
+      "tags": ["prompts", "history", "navigation", "pane"]
+    },
+    {
+      "name": "vero-todo",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/GomelHawk/VeroToDo.git",
+        "path": "plugins/vero-todo"
+      },
+      "description": "Noted. Done. A to-do list beside the chat: type todo: and a task to add it, ## to see the list, tick each task off when it is done",
+      "category": "productivity",
+      "tags": ["todo", "tasks", "list", "pane"]
+    },
+    {
+      "name": "vero-memo",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/GomelHawk/VeroMemo.git",
+        "path": "plugins/vero-memo"
+      },
+      "description": "Mind the memory. See the memory files Claude Code loaded and the notes it reads on demand, and ask Claude to update or remove one",
+      "category": "productivity",
+      "tags": ["memory", "notes", "context", "pane"]
     }
   ]
 }

@@ -31,6 +31,7 @@ done
 [ -f "$SHARED_CHECK" ] && [ -f "$SHARED_TABLE" ] || { echo "no canonical source check under $ROOT/shared"; exit 1; }
 
 WORK="$(mktemp -d 2>/dev/null || mktemp -d -t veroplugins)"
+[ -n "$WORK" ] && [ -d "$WORK" ] || { echo "no work folder"; exit 1; }
 trap 'rm -rf "$WORK"' EXIT
 
 fail=0

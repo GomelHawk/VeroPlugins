@@ -121,10 +121,13 @@ which recomposes them without redrawing:
 
 | File | Canvas | Icon height | Wordmark cap height | Gap | Background |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| `assets/horizontal-logo.png` | 1024×368 | 232 | 88 (slogan below it, in the draft's proportion) | 52 between icon and text | `#030409` |
+| `assets/horizontal-logo.png` | 1024×368 | 232 | 88, from y 104; the slogan's capital 40, from y 224 | 52 between icon and text | `#030409` |
 | `assets/logo.png` | 1024×1024 | 352 | 84 | 40 between icon and wordmark | `#030409` |
 
-The content is centred. The icon is a flat, rounded line drawing on the dark background
+The content is centred. Heights are measured on the first letter - the `V` of the
+wordmark, the slogan's capital - so a letter that hangs below the line changes no size,
+and the wordmark and the slogan start at one left edge. A logo too wide for the canvas
+(less 40 each side; 80 for the square one) is made smaller as a whole. The icon is a flat, rounded line drawing on the dark background
 with one accent colour; the wordmark is `Vero` in white and `<Word>` in the accent
 colour; the slogan under the wordmark, grey with the key words in the accent colour. A
 draft can be any size: the script measures the icon and the text and scales each to the
@@ -155,25 +158,84 @@ repository's own social preview is its `horizontal-logo.png`.
 - `hooks/source-check.ts` is never edited in a plugin. The module carries the stopped
   mode exactly as `template/plugins/vero-x/hooks/register.tsx` has it: `PLUGIN`,
   `DISPLAY`, `KEEPS`; `checkSource()` (path, `VERO_TEST_ROOT` for a dev copy,
-  `$.settings.read` per scope, `legacyCopies`); `refreshSource()` at `session.start`
+  `$.settings.read` per scope, `legacyCopies`, each counted only when
+  `$.fs.exists(cacheDirOf(...))`); `refreshSource()` at `session.start`
   and on `turn.start` (every turn while stopped, at most every 10 s while working);
   `view.source`, `view.legacy`, `view.confirmingFill` in `types/index.d.ts`; every hook's
   first line returns the engine's behaviour while stopped; the command answers the
-  message; the band row with the `vero-<word>-move:*` buttons that fill and never run.
-- Every gating hook has a `.catch` that falls back to `next(e)`; the command name and
-  every `tool.call` matcher are literals; `$.env.get` takes a literal name.
+  message; the band row with the `vero-<word>-move:*` buttons that fill and never run;
+  the plugin's own pane, left open, one dim line, `TOAST.paused`: `'<Display> is paused:
+  see the band above the prompt.'`, never a blank pane or `TOAST.error`.
+- A `/clear` fires `session.end` and no `session.start`; the plugin goes on under a new
+  session id. `session.end` resets only what belongs to the conversation and keeps
+  `view.source`, `view.legacy` and anything a later hook needs from `session.start` (or
+  that hook works it out again when first needed); a pane left open keeps its content.
+  What must outlast the session lives in `$.store`.
+- No lifecycle hook - `session.start`, `turn.start`, `session.end` - rejects or skips
+  `next(e)` because one of the plugin's own steps failed (a state or store read or
+  write, the source check, `command.register`, a pane reset). Each step fails quiet and
+  the hook returns what `next(e)` answered; `session.start` always registers the
+  command, and `session.end` awaits `next(e)` before its own steps. A rejection from
+  `next(e)` itself is never caught.
+- Every other hook carries one registration-level `.catch`, so a failure is never worse
+  than no plugin. In a `.catch`, `next(e)` answers what the hook's own `next` settled to
+  and runs nothing beneath twice; a rejection from beneath stays a rejection. The handler,
+  by kind of hook: on the engine's own events (`tool.*`, `classic.*`, `prompt.*`,
+  `turn.complete`, `ui.close`, `ui.scroll`, `ui.message`, `ui.focus`, a `ui.render` of an
+  engine component) `($, e, next) => next(e)`; the command `() => ({ text: TOAST.error })`;
+  the plugin's own tool `() => ({ deny })` saying what could not be done; the plugin's own
+  pane one dim line, `TOAST.unreadable`, with the pane's own reload button where it has
+  one, whose press also asks `$.ui.invalidate('ui.render')`: a drawing that failed may
+  have read no state to be drawn again on. Steps inside a hook that only add something
+  (a toast, a store write, a note) fail quiet on their own `.catch`. Where two of the
+  plugin's hooks hear one event, the one whose `.catch` answers in its own words is
+  registered first: beneath another of the plugin's hooks, a hook that fails is skipped
+  and its `.catch` answer does not stand.
+- The exceptions are the steps that decide what is revealed, refused or written, each
+  stated in its plugin's CLAUDE.md: a hook that has already changed the call it gates (a
+  rewritten Read, a file served in place of another) refuses or asks in its `.catch`
+  instead of `next(e)` (VeroDotto's read path); VeroDiff's Read check counts a check that
+  fails as allowed; VeroRunto's Bash check counts one as a deny, so no Run; VeroScritto's
+  backup never writes a `.bak` it cannot rule out; a failed check of VeroMemo's reader
+  hides the paths. No `.catch` turns a deny or an ask into an allow.
+- Every promise a hook or a handler does not await ends in a `.catch`, inside the
+  function or at the call: a press or a keystroke goes through `pressed()` or toasts
+  `TOAST.error`; work the person did not ask for (a prune, a load, a timer) fails silent.
+- A toast or a text built from a read that may have fallen back is shown only when it
+  says something: never an empty toast.
+- The command name and every `tool.call` matcher are literals; `$.env.get` takes a
+  literal name.
 - Keys the module draws start with the plugin's key, so two plugins never clash in the
   shared band.
 - Nothing is written into the person's project unless they press a button that says so.
-  Data lives under `~/.cache/vero<word>` (or `$XDG_CACHE_HOME`, or `VERO<WORD>_DIR`),
-  never under the plugin's own folder, so it survives a move between marketplaces.
+  Data has two homes, by kind, and never the plugin's own folder. Files a script or
+  another program must reach - a git repository, a converter's environment, converted
+  documents - live under `~/.cache/vero<word>` (or `$XDG_CACHE_HOME`, or
+  `VERO<WORD>_DIR`), and survive a move between marketplaces. Small values - a flag, a
+  counter, a short list - live in Claude Code's plugin store (`$.store`), which reads
+  its file again on every call and locks it for every write, so two windows never lose
+  each other's changes; the store keeps one file per install source, so a copy run from
+  a working tree has its own. The README says what stays after uninstalling: the cache
+  folder until it is purged, the store file until it is deleted by hand.
 
 ## 8. Tests
 
 - `tests/source-check.test.ts`: the canonical table, byte-identical, never edited.
 - Pure tables for every rule in `hooks/<pure>.ts`; add a case for anything you fix.
+- The two `/clear` cases of the template's `tests/stopped.test.tsx`: a stopped copy stays
+  stopped and a working copy keeps working, with `session.end` and no `session.start`.
+- The five failure cases of the template's `tests/stopped.test.tsx`, under these names:
+  `a refused state write at session start: the command is registered and the session
+  starts`, `a refused state write at turn start: the turn starts`, `a refused state write
+  at /clear: the session ends`, `a refused state write at a press: a toast`, `a command
+  that fails answers in one line`.
+- In a plugin with a pane, `a pane that cannot be drawn: one dim line, never a blank
+  pane`, pressing the reload button where the pane has one; and `a pane left open in a
+  stopped copy: one dim line saying it is paused`.
+- A case for every `.catch` whose answer a person or the model sees (the command's text,
+  the tool's deny, the pane's line) wherever the test kit can make its step fail.
 - Engine tests on `terminal` and `desktop`, with `fakeWorld()` answering everything
-  beneath the plugin, including `env.get`, `settings.read`, `prompt.read`,
+  beneath the plugin, including `env.get`, `settings.read`, `fs.exists`, `prompt.read`,
   `prompt.fill` and the engine's own `AbovePrompt`; the stopped-mode cases of
   `template/plugins/vero-x/tests/stopped.test.tsx` adapted to the plugin.
 - `tests/smoke.sh`: the repository invariants of `template/tests/smoke.sh` plus the

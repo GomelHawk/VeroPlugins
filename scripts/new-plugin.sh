@@ -74,8 +74,37 @@ YEAR="$(date +%Y)"
 export NP_KEY="$KEY" NP_DISPLAY="$DISPLAY_NAME" NP_SLOGAN="$SLOGAN" NP_ONE_LINE="$ONE_LINE" \
        NP_KEEPS="$KEEPS" NP_REQUIRES="$REQUIRES" NP_YEAR="$YEAR" NP_TARGET="$TARGET"
 python3 - <<'PY'
-import os, pathlib
+import json, os, pathlib
 root = pathlib.Path(os.environ['NP_TARGET'])
+
+# A value lands in markdown, in a JSON string and in the module's single-quoted strings;
+# each is escaped for where it lands, so an apostrophe ("Claude's") or a quote cannot
+# end a string early. Comment lines in code take the value as written.
+CODE = {'.ts', '.tsx', '.js', '.mjs', '.cjs'}
+
+def for_json(value):
+    return json.dumps(value, ensure_ascii=False)[1:-1]
+
+def for_code(value):
+    return value.replace('\\', '\\\\').replace("'", "\\'").replace('\n', '\\n')
+
+def substitute(text, suffix, pairs):
+    if suffix == '.json':
+        for old, rep in pairs:
+            text = text.replace(old, for_json(rep))
+        return text
+    if suffix in CODE:
+        lines = []
+        for line in text.split('\n'):
+            is_comment = line.lstrip().startswith(('//', '*', '/*'))
+            for old, rep in pairs:
+                line = line.replace(old, rep if is_comment else for_code(rep))
+            lines.append(line)
+        return '\n'.join(lines)
+    for old, rep in pairs:
+        text = text.replace(old, rep)
+    return text
+
 pairs = [
     ('vero-x', os.environ['NP_KEY']),
     ('VeroX', os.environ['NP_DISPLAY']),
@@ -93,9 +122,7 @@ for path in root.rglob('*'):
     if b'\0' in data[:8192]:
         continue  # binary
     text = data.decode('utf-8')
-    new = text
-    for old, rep in pairs:
-        new = new.replace(old, rep)
+    new = substitute(text, path.suffix, pairs)
     if new != text:
         path.write_text(new, encoding='utf-8', newline='\n')
         changed += 1

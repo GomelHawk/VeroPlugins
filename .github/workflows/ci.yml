@@ -16,8 +16,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'repository_dispatch' }}
 
 jobs:
   catalog:
@@ -68,7 +68,10 @@ jobs:
       # `claude plugin validate` and `claude plugin test`.
       - name: Say which release asked for this run
         if: github.event_name == 'repository_dispatch'
-        run: echo "released ${{ github.event.client_payload.plugin }} ${{ github.event.client_payload.version }}"
+        env:
+          PLUGIN: ${{ github.event.client_payload.plugin }}
+          VERSION: ${{ github.event.client_payload.version }}
+        run: echo "released $PLUGIN $VERSION"
 
       - name: Check every entry against its plugin repository
         run: scripts/check-entries.sh

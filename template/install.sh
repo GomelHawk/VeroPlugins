@@ -47,9 +47,8 @@ else
 fi
 
 echo
-echo "The plugin is a mod: one hooks module that draws [ Copy ] and [ Run ] after every"
-echo "! command in Claude's replies. Run goes through Claude Code's Bash tool, under your"
-echo "permission rules, and only after you confirm."
+echo "The plugin is a mod: one hooks module, loaded by Claude Code. What it does is on its"
+echo "page: https://github.com/GomelHawk/VeroX"
 echo
 if [ "$SCOPE" = "user" ]; then
   claude plugin install "$PLUGIN@$MARKETPLACE"

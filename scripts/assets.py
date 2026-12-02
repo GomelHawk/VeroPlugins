@@ -18,10 +18,11 @@ if len(sys.argv) == 3 and sys.argv[1] == '--plugins-root':
     PLUGINS_ROOT = sys.argv[2]
 elif len(sys.argv) != 1:
     sys.exit(__doc__)
-def display_of(key):  # vero-diff -> VeroDiff
-    return ''.join(p.capitalize() for p in key.split('-'))
 catalog = json.load(open(os.path.join(ROOT, '.claude-plugin', 'marketplace.json')))
-plugins = [(e['name'], os.path.join(PLUGINS_ROOT, display_of(e['name']), 'assets') + os.sep) for e in catalog['plugins']]
+# the clone's folder is the repository's name (VeroToDo), read off the entry's url
+def folder_of(e):
+    return os.path.basename(e['source']['url']).removesuffix('.git')
+plugins = [(e['name'], os.path.join(PLUGINS_ROOT, folder_of(e), 'assets') + os.sep) for e in catalog['plugins']]
 for name, d in plugins:
     if not os.path.isfile(d + 'logo.png') or not os.path.isfile(d + 'horizontal-logo.png'):
         sys.exit(f'{name}: no logo.png / horizontal-logo.png under {d}')
@@ -68,7 +69,12 @@ def compose(width, height, title_px, sub_px, logo_h, pad):
     ft = ImageFont.truetype(FONT_B, title_px); fs = ImageFont.truetype(FONT_R, sub_px)
     title = 'VeroPlugins'
     tw = dr.textlength(title, font=ft)
-    content_h = title_px * 1.25 + sub_px * 2.2 + logo_h
+    # up to four logos stand in one row; more are split over two rows, at 3/4 of the height
+    per_row = len(plugins) if len(plugins) <= 4 else (len(plugins) + 1) // 2
+    row_count = (len(plugins) + per_row - 1) // per_row
+    if row_count > 1: logo_h = logo_h * 3 // 4
+    row_gap = logo_h // 3
+    content_h = title_px * 1.25 + sub_px * 2.2 + logo_h * row_count + row_gap * (row_count - 1)
     y = (height - content_h) / 2
     # "Vero" white, "Plugins" accent
     vw = dr.textlength('Vero', font=ft)
@@ -86,15 +92,17 @@ def compose(width, height, title_px, sub_px, logo_h, pad):
         s = logo_h / l.size[1]
         logos.append(l.resize((int(l.size[0] * s), logo_h), Image.LANCZOS))
     gap = int(width * 0.04)
-    total = sum(l.size[0] for l in logos) + gap * (len(logos) - 1)
-    if total > width - 2 * pad:
-        s = (width - 2 * pad) / total
-        logos = [l.resize((int(l.size[0] * s), int(l.size[1] * s)), Image.LANCZOS) for l in logos]
-        total = sum(l.size[0] for l in logos) + gap * (len(logos) - 1)
-    x = (width - total) // 2
     ly = int(y)
-    for l in logos:
-        im.paste(l, (x, ly + (logo_h - l.size[1]) // 2)); x += l.size[0] + gap
+    # one scale for every row - the widest row's - so all the logos are one size
+    rows = [logos[start:start + per_row] for start in range(0, len(logos), per_row)]
+    s = min(1, min((width - 2 * pad - gap * (len(row) - 1)) / sum(l.size[0] for l in row) for row in rows))
+    for row in rows:
+        if s < 1:
+            row = [l.resize((int(l.size[0] * s), int(l.size[1] * s)), Image.LANCZOS) for l in row]
+        x = (width - sum(l.size[0] for l in row) - gap * (len(row) - 1)) // 2
+        for l in row:
+            im.paste(l, (x, ly + (logo_h - l.size[1]) // 2)); x += l.size[0] + gap
+        ly += logo_h + row_gap
     return im
 
 compose(1800, 560, 110, 34, 150, 60).save(OUT + 'banner.png', optimize=True)

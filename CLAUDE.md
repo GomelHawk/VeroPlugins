@@ -36,7 +36,9 @@ stops working and shows the person the commands to move - how, is `shared/`'s jo
 `PLAN-unify-sources.md` (the owner's working file, untracked).
 
 Plugins listed: VeroDiff (`vero-diff`), VeroDotto (`vero-dotto`), VeroRunto
-(`vero-runto`), VeroInserto (`vero-inserto`). Every plugin here carries the Vero name:
+(`vero-runto`), VeroInserto (`vero-inserto`), VeroScritto (`vero-scritto`), VeroCopiato
+(`vero-copiato`), VeroVerto (`vero-verto`), VeroTorno (`vero-torno`), VeroToDo
+(`vero-todo`), VeroMemo (`vero-memo`). Every plugin here carries the Vero name:
 `vero-<name>`, display `Vero<Name>`. English only, MIT.
 
 ## Repository layout
@@ -120,9 +122,14 @@ the `plugin.register` event's input, which a plugin cannot hook for itself), so 
 is the source of truth; `sourceOf(root, provenance?)` still takes one, should the API grow
 it. A home copy then reads `$.settings.read({ source })` for `user`, `project` and
 `local` and passes the objects to `legacyCopies(plugin, sources)`, which finds an older
-copy of the same plugin still enabled under another marketplace, with its scope. The
-texts - `stoppedBand`, `stoppedToast`, `stoppedMarkdown`, `moveSteps` (four commands:
-add VeroPlugins, install from it, remove this copy, remove its marketplace),
+copy of the same plugin still enabled under another marketplace, with its scope; the
+plugin counts such a copy only when its folder under `plugins/cache` exists
+(`$.fs.exists(cacheDirOf(root, marketplace, plugin))`). Only a
+name of letters, digits, dot, underscore and hyphen counts as a marketplace
+(`isMarketplaceName`), and a marketplace is offered for removal only when its name
+starts with `vero` (`isVeroMarketplace`): any other may hold plugins the person uses. The
+texts - `stoppedBand`, `stoppedToast`, `stoppedMarkdown`, `moveSteps` (add VeroPlugins,
+install from it, remove this copy, remove its marketplace),
 `MOVE_LABELS`, `legacyBand`, `legacyToast`, `legacyMarkdown`, `removeSteps` (remove the
 old copy, then its marketplace), `REMOVE_LABELS`, `RESTART_NOTE`, `REPLACE_QUESTION`,
 `fillRefusedToast` - are the one wording every plugin shows. The check runs at `session.start` and on `turn.start`: every turn while stopped, so the
@@ -236,6 +243,12 @@ one edit, see a step.
   exception in "How it works"), and why `legacyCopies` covers only the other order.
   Verified with Claude Code 2.1.303 (2026-10-20): reversing the two keys in settings.json
   reversed which copy loaded.
+- **`/clear` fires `session.end` (`reason: 'clear'`) and no `session.start`.** The
+  plugin goes on under a new session id with the same process, `$.state` and open panes
+  (`session.start` fires once per process and on a fresh load, never on `/clear`). So
+  `session.end` resets only the conversation's part and keeps the source check's result
+  and whatever a later hook needs; a pane left open keeps its content. STANDARD.md
+  has the rule (section 7) and the two test cases every plugin carries (section 8).
 - **A plugin cannot read its own provenance.** `$.plugin` has `name` and `root` only;
   `provenance` is on the `plugin.register` event, raised for the modules loading after
   the hooking one. The path is the check.

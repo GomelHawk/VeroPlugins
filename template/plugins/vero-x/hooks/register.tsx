@@ -9,6 +9,7 @@ import {
   REPLACE_QUESTION,
   REPLACE_YES,
   RESTART_NOTE,
+  cacheDirOf,
   fillRefusedToast,
   legacyBand,
   legacyCopies,
@@ -56,18 +57,24 @@ const reset = ($: EngineInterface) => update($, view, cur => ({ ...INITIAL, sour
 
 async function checkSource($: EngineInterface): Promise<{ source: Source; legacy?: LegacyCopy }> {
   try {
-    let source = sourceOf($.plugin.root)
+    let root = $.plugin.root
+    let source = sourceOf(root)
     if (source.kind === 'dev') {
       // the test seam: only a development copy consults it, so no installed copy can opt out
       const testRoot = await $.env.get('VERO_TEST_ROOT')
-      if (testRoot) source = sourceOf(testRoot)
+      if (testRoot) source = sourceOf((root = testRoot))
     }
     if (source.kind !== 'home') return { source }
     const sources: ScopeSettings[] = []
     for (const scope of ['user', 'project', 'local'] as const) {
       sources.push({ scope, settings: await $.settings.read({ source: scope }).catch(() => undefined) })
     }
-    return { source, legacy: legacyCopies(PLUGIN, sources)[0] }
+    // an old copy counts only when its install folder exists: a settings line alone never pauses
+    for (const legacy of legacyCopies(PLUGIN, sources)) {
+      const dir = cacheDirOf(root, legacy.marketplace, PLUGIN)
+      if (dir !== undefined && (await $.fs.exists(dir).catch(() => false))) return { source, legacy }
+    }
+    return { source }
   } catch {
     return { source: { kind: 'dev' } }
   }
@@ -123,38 +130,47 @@ function statusText(): string {
 }
 
 export const register: Register = on => {
+  // Each step fails quiet: the session starts whatever happens here.
   on('session.start', async ($, e, next) => {
-    const { source, legacy } = await refreshSource($, true)
-    await update($, view, () => ({ ...INITIAL, source, legacy }))
-    await $.command.register({
-      name: 'vero-x',
-      description: 'VeroX: what it does',
-    })
+    const { source, legacy } = await refreshSource($, true).catch(() => ({ source: INITIAL.source, legacy: undefined }))
+    await update($, view, () => ({ ...INITIAL, source, legacy })).catch(() => undefined)
+    await $.command
+      .register({
+        name: 'vero-x',
+        description: 'VeroX: what it does',
+      })
+      .catch(() => undefined)
     // stopped: the command answers, the band says how to move; nothing else happens
     if (legacy !== undefined) $.ui.toast(legacyToast(DISPLAY, legacy), { timeoutMs: 8000 })
     else if (source.kind === 'foreign') $.ui.toast(stoppedToast(DISPLAY, source.marketplace), { timeoutMs: 8000 })
     return next(e)
   })
 
-  // A /clear ends the conversation with no session.start after it.
+  // A /clear ends the conversation with no session.start after it, and the plugin goes
+  // on: reset only what belongs to the conversation, keep what a later hook needs (the
+  // source, an open pane's content), and never leave a pane open without its content.
   on('session.end', async ($, e, next) => {
     const done = await next(e)
-    await reset($)
+    await reset($).catch(() => undefined)
     return done
   })
 
   // The source is read again each turn: an install or uninstall mid-session is picked up
   // here (every turn while stopped, at most every 10 s while working).
   on('turn.start', async ($, e, next) => {
-    const { source, legacy } = await refreshSource($, false)
-    await update($, view, () => ({ ...INITIAL, source, legacy }))
+    try {
+      const { source, legacy } = await refreshSource($, false)
+      await update($, view, () => ({ ...INITIAL, source, legacy }))
+    } catch {
+      // the turn starts whatever happens here
+    }
     return next(e)
   })
 
   on('command.run', { command: 'vero-x' }, async ($) => {
     const v = await read($, view)
     return { text: isStopped(v) ? stoppedMessage(v) : statusText() }
-  })
+  }).catch(() => ({ text: TOAST.error }))
 
   // The band above the prompt: nothing, unless this copy is stopped. Then the reason and
   // the buttons that put the move commands into the prompt box, with what the plugins
@@ -206,7 +222,7 @@ export const register: Register = on => {
         {below}
       </Box>
     )
-  })
+  }).catch(($, e, next) => next(e))
 
   // --- the plugin's own hooks ----------------------------------------------------------
   // Add them here. Every one starts with the stopped check, so a copy from anywhere but
@@ -217,9 +233,11 @@ export const register: Register = on => {
   //     if (isStopped(v)) return next(e)
   //     ...
   //     return next(e)
-  //   })
+  //   }).catch(($, e, next) => next(e))
   //
-  // A hook that gates something (ui.close, tool.call, a render that replaces the engine's
-  // drawing) ends with `.catch(($, e, next) => next(e))`, so a failure is never worse than
-  // no plugin.
+  // Every hook but session.start, turn.start and session.end ends with a `.catch`, so a
+  // failure is never worse than no plugin: `next(e)` on the engine's own events (in a
+  // `.catch` it answers what the hook's own `next` settled to, running nothing twice), a
+  // text for the command, a deny for the plugin's own tool, one dim line for its own pane.
+  // A promise nobody awaits ends in a `.catch` too: a press goes through `pressed()`.
 }
