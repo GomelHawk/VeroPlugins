@@ -10,10 +10,11 @@
   <img src="https://img.shields.io/badge/Claude%20Code-marketplace-8a63d2.svg" alt="Claude Code marketplace">
 </p>
 
-Three small add-ons for Claude Code, made by one author. Each does one thing well: one
-shows you what Claude changed, one lets Claude read your office documents, one turns the
-commands Claude asks you to run into buttons. Add VeroPlugins once, then install whichever
-you need.
+Ten small add-ons for Claude Code, made by one author. Each does one thing well: see what
+Claude changed and undo it, let Claude read your office documents, run a suggested command
+in one click, pick a file from a tree, edit a file beside the prompt, copy a reply clean,
+translate what you copied, jump back to an earlier prompt, keep a to-do list, see what
+Claude remembers. Add VeroPlugins once, then install whichever you need.
 
 ## Add VeroPlugins
 
