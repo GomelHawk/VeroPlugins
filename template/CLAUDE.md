@@ -162,6 +162,13 @@ claude --plugin-dir /path/to/VeroX/plugins/vero-x
 
 <!-- TODO: what to try by hand in that session. -->
 
+A session that is already running uses the installed copy of the plugin, not this
+checkout. When you ask the owner to try a fix, say so and give that command with the real
+path.
+
+Debug from the log: add debug logging, reproduce, and read the live debug log before
+proposing a fix. No speculative fixes.
+
 Add a case to the tests for anything you fix in the module, and to `smoke.sh` for
 anything in the scripts.
 
@@ -207,7 +214,8 @@ without a reply.
 - **`plugins/vero-x/.claude-plugin/plugin.json`** - `version`. The only place a
   version has any effect. Never also in the marketplace entry.
 - **`plugins/vero-x/CHANGELOG.md`** - a new `## <version> - <YYYY-MM-DD>` at the top,
-  user-facing, grouped, never raw commit subjects.
+  user-facing, grouped, never raw commit subjects. The entry of a version that is already
+  released is never edited: later changes go into the next version's entry.
 - Anything the release makes untrue in `README.md`, `plugins/vero-x/README.md` (keep
   them byte-identical) or this file.
 - Run `tests/smoke.sh`, `claude plugin test ./plugins/vero-x` and both

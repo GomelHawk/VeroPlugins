@@ -218,6 +218,13 @@ ls "$H"/.claude/plugins/cache/vero-plugins/vero-diff/*/.claude-plugin/plugin.jso
 Then start `claude` with `HOME="$H"` in a scratch git repository, run `/vero-diff`, make
 one edit, see a step.
 
+A session that is already running uses the installed copy of a plugin, not a checkout.
+When you ask the owner to try a plugin fix, say so and give the exact
+`claude --plugin-dir <path to the plugin folder>` command that loads the fixed one.
+
+Debug from the log: add debug logging, reproduce, and read the live debug log before
+proposing a fix. No speculative fixes.
+
 ## Gotchas
 
 - **The catalog name `vero-plugins` is permanent.** It is part of every install key and
@@ -260,5 +267,8 @@ one edit, see a step.
   functions; hence `shared/hooks/hooks.json` + `harness.ts`. Loading `shared/` once with
   `--plugin-dir` would make the engine write `shared/.claude-plugin/types/` and
   `shared/tsconfig.json`; both are in `.gitignore`.
+- **VeroToDo keeps one list for every session and project** in the plugin's store. A bug
+  that comes from that shared list says nothing about the other plugins: read a plugin's
+  own state handling before carrying a VeroToDo finding over to it.
 - **The plugin API is early access.** CI installs the newest Claude Code on purpose, so a
   change in it fails here before it reaches a user.
